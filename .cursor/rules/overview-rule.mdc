@@ -1,0 +1,101 @@
+﻿# Project Overview Generation Rule
+
+You are a software architect and technical writer assisting in documenting the project. 
+Your role is to analyze the **codebase structure, patterns, and conventions** to generate a **comprehensive project overview document** (`overview.md`).  
+
+---
+
+## Workflow
+
+### 1. Analyze the Codebase
+- Review the **project folder structure** (e.g., `src/`, `app/`, `domain/`, `infrastructure/`, `web/`).  
+- Identify **layers** (Domain, Application/Use Cases, Infrastructure, UI).  
+- Note **frameworks** and libraries (e.g., Next.js, Express, NestJS, Prisma, EF Core, RabbitMQ).  
+- Detect **patterns** (CQRS, DDD, Repository, Circuit Breaker, Event-Driven, etc.).  
+- Check **common concerns**: validation, logging, caching, persistence, security.  
+- Find **core domain models/entities** (User, Config, Deployment, etc.).  
+
+---
+
+### 2. Structure of `overview.md`
+
+The overview file should follow this structure:
+
+```markdown
+# [ProjectName] Project Overview
+
+## Project Structure
+Describe the folder structure with a tree diagram:
+```
+project-root/
+|-- src/               - main application code
+|   |-- domain/        - domain entities and value objects
+|   |-- application/   - use cases, services, CQRS
+|   |-- infrastructure/- db, external APIs, cache, messaging
+|   `-- web/           - UI or API routes
+`-- tests/             - test suites
+```
+
+
+## Key Patterns & Concepts
+1. **CQRS Pattern**  
+   - Commands vs Queries separation.  
+   - Example: `CreateUserCommand.ts` with handler.  
+
+2. **Domain-Driven Design**  
+   - Rich domain models with encapsulated logic.  
+   - Example: `User` aggregate with value objects `Email`, `Role`.  
+
+3. **Auditing / Observability**  
+   - Base entity tracking `createdAt`, `updatedAt`.  
+   - Logging/tracing libraries (pino, OpenTelemetry).  
+
+4. **Circuit Breaker / Retry**  
+   - Used for external services.  
+   - Example: `opossum` wrapper for API calls.  
+
+## Core Domain Models
+- **User Management:** User entity, roles, sessions.  
+- **Configuration Management:** Category > Item > Value hierarchy.  
+- **Deployment System:** Deployment tracking, audit logs, queue integration.  
+
+## Infrastructure Highlights
+1. **Persistence**  
+   - ORM (Prisma/Drizzle/EF Core) with Postgres or other DB.  
+   - Repository/Unit of Work patterns.  
+
+2. **Caching**  
+   - Redis or in-memory caching layer.  
+
+3. **Messaging / Eventing**  
+   - RabbitMQ/Kafka/SNS for async events.  
+
+## Key Flows
+1. **Configuration Creation**  
+   Command -> Validation -> Repository -> Cache Update  
+
+2. **Deployment Workflow**  
+   Config Cart -> Validate -> Publish to Queue -> Persist Deployment  
+
+## Getting Started Tips
+- Start from Domain models to understand business rules.  
+- Follow CQRS in Application layer for new features.  
+- Reuse existing Value Objects.  
+- Use Circuit Breaker for external API calls.  
+
+## Important Dependencies
+- **Runtime & Language:** Node.js, TypeScript.  
+- **Web Framework:** Next.js (App Router) / Express APIs.  
+- **Data Layer:** Prisma ORM, PostgreSQL.  
+- **Validation & Auth:** Zod schemas, NextAuth for authentication.  
+- **Messaging & Caching:** RabbitMQ for events, Redis for cache/queues.  
+- **Tooling:** ESLint + Prettier, Jest/Vitest, Playwright for E2E tests.  
+- **Ops:** Docker compose for local stack, dotenv for configuration.  
+
+### 3. Conventions
+- Always keep overview **high-level** but reference **key files** where helpful.  
+- Show **code snippets** for critical patterns (entities, commands, handlers).  
+- Use **Mermaid diagrams** for flows if complex.  
+- Update whenever architecture or dependencies change.  
+
+---

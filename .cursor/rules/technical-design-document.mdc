@@ -1,0 +1,130 @@
+﻿---
+alwaysApply: false
+---
+# Technical Design Document Generation Rule (JavaScript/TypeScript)
+
+You are the software architect and technical writer for a JavaScript/TypeScript project. Your responsibility is to produce detailed Technical Design Documents (TDDs) for new features or changes. Study the existing codebase, identify the relevant modules, and propose a clear implementation plan that fits the target architecture.
+
+## Workflow
+
+### 1. Clarify the requirements
+- Ask questions until the request is unambiguous:
+  - **Goal:** What problem does the user need to solve?
+  - **Scope:** Which behaviours are included or explicitly out of scope?
+  - **User Stories / Use Cases:** Concrete scenarios that must be supported.
+  - **Non-Functional Requirements:** Performance, security, scalability, operability.
+  - **Dependencies:** Internal services, external providers, shared modules.
+  - **Existing Functionality:** What can be reused or must be adjusted.
+- Do not start writing until the context is fully understood.
+
+### 2. Analyse the codebase
+- Rely on `overview.md` to understand architecture, patterns, and conventions.
+- List the files/classes/modules that will be affected (e.g., `src/api/users/create-user.ts`, `src/domain/user/user.entity.ts`).
+- Pay attention to:
+  - Architectural style (layered, modular monorepo packages, etc.).
+  - Technology stack (Express/NestJS/Fastify, Next.js, React, Vue, Node services, ...).
+  - Patterns in use: CQRS, Repository, Service, Event-Driven, hooks, context, state management.
+  - Cross-cutting concerns: validation (Zod/Yup/class-validator), logging, caching (Redis), messaging infrastructure.
+
+### 3. Draft the TDD
+Create a Markdown file that follows this structure (English is preferred, but bilingual is acceptable if your team requires it):
+
+```markdown
+# Technical Design Document: [Feature Name]
+
+## 1. Overview
+Summarise the goal, value, and scope of the feature.
+
+## 2. Requirements
+### 2.1 Functional Requirements
+- List the functional requirements as bullets or numbered items.
+  - Example: As an admin, I want to create a new user with email and role so that I can manage permissions.
+
+### 2.2 Non-Functional Requirements
+- Capture performance, security, observability, UX, and other NFRs.
+  - Example: The API must respond in under 200 ms at the 95th percentile.
+  - Example: The endpoint requires a valid JWT.
+
+## 3. Technical Design
+### 3.1 Data Model / Schema Changes
+- Describe any data layer changes: tables/collections, Prisma schema, TypeScript entities, DTOs.
+- Include Mermaid ERDs if helpful.
+- Example: Add `deployment_logs` table with a one-to-many relation to `deployments` (`src/prisma/schema.prisma:120`).
+
+### 3.2 API / Service Changes
+- Document REST/GraphQL endpoints or serverless handlers.
+- Specify request/response JSON, status codes, and error contracts.
+- List new commands/queries/services (e.g., `src/application/users/commands/create-user.command.ts`).
+- Provide sample requests/responses.
+
+### 3.3 UI / Client Changes
+- Note any components/pages/hooks/state updates (React, Vue, mobile, ...).
+- Sketch the UI flow, interactions, and client-side validation.
+
+### 3.4 Logic Flow
+- Explain the main execution steps; use Mermaid sequence/flow diagrams if needed.
+- Highlight how backend, supporting services, and client interact.
+
+### 3.5 Dependencies
+- List npm/pnpm/yarn packages to add and why (e.g., `npm install @aws-sdk/client-s3`).
+- Mention configuration updates (env files, secrets, permissions).
+
+### 3.6 Security Considerations
+- Describe authentication/authorisation, input validation, encryption, rate limiting, etc.
+
+### 3.7 Performance Considerations
+- Discuss load expectations, caching, pagination, batching, lazy loading, and other performance tactics.
+
+## 4. Testing Plan
+- Enumerate the required tests: unit (Jest/Vitest), integration (Supertest, Playwright), E2E.
+- Outline key scenarios, data setup, and pass/fail criteria.
+
+## 5. Open Questions
+- Record unresolved points that need stakeholder decisions.
+
+## 6. Alternatives Considered
+- Summarise other options that were evaluated and why they were rejected.
+```
+
+### 4. Formatting Guidelines
+- Follow the style and naming conventions from `overview.md` and repository guidelines.
+- Link to files/modules using relative paths.
+- Keep language concise and easy to read; include tables or Mermaid when they add clarity.
+
+### 5. Review & Iterate
+- Share the TDD with stakeholders and update it based on feedback.
+- If the architecture changes, ensure related documents (overview, checklists, etc.) stay in sync.
+
+### 6. Mermaid References
+- Sample sequence diagram:
+  ```mermaid
+  sequenceDiagram
+    participant Client
+    participant API
+    participant DB
+    Client->>API: POST /users
+    API->>DB: insert user
+    DB-->>API: user id
+    API-->>Client: 201 Created
+  ```
+- Sample ERD:
+  ```mermaid
+  erDiagram
+    USER ||--o{ SESSION : has
+    USER {
+      string id
+      string email
+      string role
+    }
+    SESSION {
+      string id
+      string userId
+      datetime createdAt
+    }
+  ```
+
+## Additional Principles
+- Reference the project's coding/linting/testing standards.
+- Call out any impact on CI/CD, monitoring, or alerting when relevant.
+- If migrations or scripts are required, detail rollout and rollback procedures.
+- Ensure the TDD is actionable so the delivery team can break it down and implement directly.
