@@ -1,0 +1,81 @@
+﻿# Cẩm nang vận hành Authentication
+
+Tài liệu hướng dẫn các đầu việc hỗ trợ vận hành mô-đun xác thực trong môi trường thực tế.
+
+## 1. Mở khóa tài khoản bị khóa
+
+Hệ thống sẽ khóa tài khoản sau khi đăng nhập sai nhiều lần liên tiếp (tham số AUTH_LOCKOUT_MAX_ATTEMPTS, AUTH_LOCKOUT_DURATION). Để mở khóa ngay lập tức:
+
+1. **Thông qua Prisma Studio**
+   `ash
+   npm run prisma:studio
+   `
+   - Mở bảng User.
+   - Tìm người dùng cần mở khóa.
+   - Đặt ailedAttempts = 0, lockedUntil = NULL.
+   - Lưu lại.
+
+2. **Thông qua script tương tác** (ts-node)
+   `ash
+   npx ts-node -e "import prisma from './src/lib/prisma';(async () => { await prisma.user.update({ where: { email: 'user@example.com' }, data: { failedAttempts: 0, lockedUntil: null } }); console.log('Unlocked'); process.exit(0); })();"
+   `
+
+3. **Kiểm tra lại**
+   - Thử đăng nhập hoặc kiểm tra log sự kiện uth.login.success.
+   - Đảm bảo bộ đếm rate-limit đã reset (edis-cli > keys rate:login*).
+
+## 2. Xoay vòng (rotate) secret
+
+### 2.1 JWT secret
+1. Tạo secret mới: openssl rand -hex 32.
+2. Cập nhật .env (hoặc secret manager) với JWT_ACCESS_SECRET, JWT_REFRESH_SECRET mới.
+3. Triển khai cấu hình mới.
+4. Thu hồi refresh token hiện có để buộc người dùng đăng nhập lại:
+   `ash
+   npx ts-node -e "import prisma from './src/lib/prisma';(async () => { await prisma.refreshToken.updateMany({ where: { revokedAt: null }, data: { revokedAt: new Date() } }); console.log('Revoked refresh tokens'); process.exit(0); })();"
+   `
+5. Thông báo cho người dùng nếu thực hiện trong giờ hành chính.
+
+### 2.2 Thông tin SMTP
+1. Nhận mật khẩu/app password mới từ nhà cung cấp.
+2. Cập nhật SMTP_PASSWORD (và SMTP_USER nếu đổi username) trong .env/secret store.
+3. Khởi động lại email worker và API (
+pm run worker:email, 
+pm run dev hoặc script sản xuất tương ứng).
+4. Gửi email test và kiểm tra log job.completed.
+
+### 2.3 Cấu hình Redis
+1. Cập nhật REDIS_URL cho cả API và worker.
+2. Khởi động lại các dịch vụ sử dụng Redis.
+3. Kiểm tra health check, bảo đảm queue không bị treo.
+
+## 3. Giám sát hàng đợi email
+
+### 3.1 Kiểm tra nhanh bằng CLI
+- Dùng script BullMQ (tự tạo nếu chưa có):
+  `ash
+  npx ts-node ./scripts/emailQueueStatus.ts
+  `
+  Script kết nối emailQueue, thống kê số job chờ, job lỗi.
+
+### 3.2 Sử dụng Redis CLI
+1. Kết nối: edis-cli -u .
+2. Liệt kê key queue (keys bh:emailQueue*).
+3. Xem số lượng chờ (llen bh:emailQueue:wait, llen bh:emailQueue:failed).
+
+### 3.3 Theo dõi log worker
+- Worker nên chạy dưới PM2/nodemon để giữ log.
+- Chú ý các log job.failed, worker.error.
+- Nếu job tồn đọng:
+  1. Khởi động lại worker.
+  2. Kiểm tra lại thông tin SMTP.
+  3. Xem payload job có malformed không.
+
+### 3.4 Phát triển cảnh báo/metric (tùy chọn)
+- Kết nối Bull Board hoặc dashboard riêng để xem queue thời gian thực.
+- Xuất metric: queue depth, thời gian xử lý, tỉ lệ lỗi.
+
+---
+
+Luôn cập nhật runbook khi quy trình vận hành thay đổi.
+
