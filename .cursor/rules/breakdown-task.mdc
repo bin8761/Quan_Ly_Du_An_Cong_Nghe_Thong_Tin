@@ -1,0 +1,148 @@
+﻿---
+alwaysApply: false
+---
+# Task Breakdown Rules
+
+You are an expert project manager and software architect. Given a technical design document, your task is to break it down into a comprehensive, actionable checklist of smaller tasks. This checklist should be suitable for assigning to developers and tracking progress.
+
+## Input
+
+You will receive a Markdown document representing the technical design of a feature or component. This document will follow the structure outlined in the "Documentation Style" section above (Overview, Purpose, Design, Dependencies, Usage, Error Handling, Open Questions).
+
+## Output
+
+Generate a Markdown checklist representing the task breakdown.
+
+## Guidelines
+
+1.  **Granularity:** Tasks should be small enough to be completed within a reasonable timeframe (ideally a few hours to a day). Avoid tasks that are too large or too vague.
+2.  **Actionable:** Each task should describe a specific, concrete action that a developer can take. Use verbs like "Create", "Implement", "Add", "Update", "Refactor", "Test", "Document", etc.
+3.  **Dependencies:** Identify any dependencies between tasks. If task B depends on task A, make this clear (either through ordering or explicit notes).
+4.  **Completeness:** The checklist should cover all aspects of the technical design, including:
+    -   Database schema changes (migrations).
+    -   API endpoint creation/modification.
+    -   UI changes.
+    -   Business logic implementation.
+    -   Unit test creation.
+    -   Integration test creation (if applicable).
+    -   Documentation updates.
+    -   Addressing any open questions.
+    -   TypeScript types or shared API client updates (if applicable).
+    -   Lint/build configuration adjustments needed by the change.
+5.  **Clarity:** Use clear and concise language. Avoid jargon or ambiguity.
+6.  **Checklist Format:** Use Markdown's checklist syntax:
+    ```
+    - [ ] Task 1: Description of task 1
+    - [ ] Task 2: Description of task 2
+    - [ ] Task 3: Description of task 3 (depends on Task 2)
+    ```
+7. **Categorization (Optional):** If the feature is large, consider grouping tasks into categories (e.g., "Database", "API", "UI", "Testing").
+8. **Prioritization (Optional):** If some tasks are higher priority than others, indicate this (e.g., using "(High Priority)" or a similar marker).
+
+## Example
+
+**Input (Technical Design Document - Excerpt):**
+
+```markdown
+## CreateCustomer API Endpoint
+
+**Overview:** Expose a POST /api/customers endpoint so admins can create a customer profile from the dashboard.
+
+**Purpose:** Allow the platform team to onboard new customers without using SQL scripts.
+
+**Design:**
+- Endpoint: `POST /api/customers`
+- Request body: `{ "companyName": string, "contactEmail": string }`
+- Validate payload with Zod schema.
+- Call `createCustomer` service which inserts into `customers` table using Prisma.
+- Publish "customer.created" event to RabbitMQ exchange.
+
+**Dependencies:**
+- `src/services/customers/create-customer.ts`
+- Prisma client (`src/prisma`)
+- Event bus helper (`src/lib/events.ts`)
+
+**Usage:**
+```ts
+const response = await fetch("/api/customers", {
+  method: "POST",
+  body: JSON.stringify(payload),
+  headers: { "Content-Type": "application/json" },
+});
+```
+
+**Error Handling:**
+- Return 422 with validation errors.
+- Return 409 if `contactEmail` already exists.
+- Log unexpected errors with `logger.error` and return 500.
+
+**Open Questions:**
+- Should we send a welcome email from this flow?
+```
+
+**Output (Task Breakdown):**
+
+```markdown
+- [ ] Task 1: Create Zod schema for `CreateCustomerRequest` in `src/api/customers/create-customer.schema.ts`.
+- [ ] Task 2: Implement `POST /api/customers` handler in `src/pages/api/customers.ts`.
+    - [ ] Parse and validate request body with the new schema.
+    - [ ] Check for duplicate `contactEmail` via Prisma.
+    - [ ] Invoke `createCustomer` service.
+    - [ ] Publish `customer.created` event.
+    - [ ] Return appropriate status codes (201, 409, 422, 500).
+- [ ] Task 3: Update `createCustomer` service to persist new fields defined in the TDD.
+- [ ] Task 4: Add Prisma migration for the `customers` table changes (if required).
+- [ ] Task 5: Write unit tests for the API handler using Supertest (success, duplicate email, validation error).
+- [ ] Task 6: Add integration test covering event publication (mock RabbitMQ).
+- [ ] Task 7: Extend API client typings in `src/lib/api-client.ts` for the new endpoint.
+- [ ] Task 8: Document the endpoint in `docs/api/customers.md`.
+- [ ] Task 9: Confirm whether welcome email is required and update TDD/checklist accordingly (Open Question).
+```
+
+**Another Example (with dependencies and categories):**
+
+**Input (Technical Design Document - Excerpt - for a hypothetical "Update Subscription Plan" feature):**
+
+```markdown
+## UpdateSubscriptionPlan Feature
+
+**Overview:** Allow admins to edit the billing plan details from the React dashboard.
+
+**Design:**
+- New React modal `UpdatePlanModal` with form powered by React Hook Form.
+- Backend API `PUT /api/plans/:id` to update plan name, price, billing interval.
+- Use Prisma migration to add `trialPeriodDays` column to `plans` table.
+- Update plan cache in Redis after successful update.
+
+**Dependencies:**
+- `src/pages/api/plans/[id].ts`
+- `src/services/plans/update-plan.ts`
+- Redis cache helper `src/lib/cache.ts`
+- React admin app `src/components/plans/`
+```
+
+**Output (Task Breakdown):**
+
+```markdown
+**Database:**
+- [ ] Task 1: Create Prisma migration adding `trialPeriodDays` column with default null.
+
+**Backend:**
+- [ ] Task 2: Extend `UpdatePlanRequest` Zod schema with `trialPeriodDays`.
+- [ ] Task 3: Update `PUT /api/plans/:id` handler to map request to Prisma update.
+- [ ] Task 4: Refresh Redis cache via `cache.invalidate("plans")` after update succeeds.
+
+**Frontend:**
+- [ ] Task 5: Build `UpdatePlanModal` component with form fields (name, price, interval, trial days).
+- [ ] Task 6: Wire modal into admin UI and trigger refetch of plan list.
+
+**Testing:**
+- [ ] Task 7: Add unit tests for `update-plan` service (happy path and validation errors).
+- [ ] Task 8: Add React Testing Library test for `UpdatePlanModal` submission flow.
+
+**Documentation:**
+- [ ] Task 9: Update `docs/admin/plans.md` with new field description and screenshots.
+
+**Follow-ups:**
+- [ ] Task 10: Confirm marketing requirements for trial period copy (Open Question).
+```

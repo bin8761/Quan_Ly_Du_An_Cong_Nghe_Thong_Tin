@@ -1,0 +1,373 @@
+================================================================================
+                    HƯỚNG DẪN CHẠY DỰ ÁN BEVERAGEHUB
+                    Hệ thống bán nước giải khát
+================================================================================
+
+📋 MỤC LỤC:
+1. Yêu cầu hệ thống
+2. Cài đặt môi trường
+3. Setup Database (MySQL + Redis)
+4. Chạy Backend
+5. Chạy Frontend
+6. Kiểm tra hệ thống
+7. Troubleshooting
+8. Cấu trúc dự án
+
+
+npm run prisma:migrate      # Chạy migrations
+npm run prisma:seed         # Seed dữ liệu mẫu (admin + 60 products)
+npm run prisma:studio       # Mở Prisma Studio
+npm run redis               # Chạy Redis server
+npm run worker:email        # Chạy email worker
+npm run dev                 # Dev server
+
+
+npm run dev                 # Dev server (port 3001)
+npm run build               # Build production
+
+
+
+
+
+================================================================================
+1. YÊU CẦU HỆ THỐNG
+================================================================================
+
+🖥️ Phần mềm cần thiết:
+- Node.js (phiên bản 18 trở lên)
+- npm hoặc yarn
+- MySQL Server (XAMPP hoặc MySQL standalone)
+- Redis Server
+- Git (để clone code)
+
+🌐 Trình duyệt:
+- Chrome, Firefox, Safari, Edge (phiên bản mới)
+
+================================================================================
+2. CÀI ĐẶT MÔI TRƯỜNG
+================================================================================
+
+🔧 Bước 1: Cài đặt Node.js
+1. Truy cập: https://nodejs.org/
+2. Tải phiên bản LTS (Long Term Support)
+3. Cài đặt với tùy chọn mặc định
+4. Kiểm tra cài đặt:
+   node --version
+   npm --version
+
+🔧 Bước 2: Cài đặt XAMPP (cho MySQL)
+1. Truy cập: https://www.apachefriends.org/
+2. Tải phiên bản mới nhất
+3. Cài đặt với tùy chọn mặc định
+4. Khởi động XAMPP Control Panel
+5. Start MySQL service
+
+🔧 Bước 3: Cài đặt Redis
+Windows:
+- Tải Redis từ: https://github.com/microsoftarchive/redis/releases
+- Hoặc dùng Docker: docker run -d -p 6379:6379 redis:alpine
+
+macOS:
+- brew install redis
+- brew services start redis
+
+Linux:
+- sudo apt-get install redis-server
+- sudo systemctl start redis
+
+================================================================================
+3. SETUP DATABASE
+================================================================================
+
+🗄️ Bước 1: Tạo Database MySQL
+1. Mở phpMyAdmin: http://localhost/phpmyadmin
+2. Tạo database mới:
+   CREATE DATABASE beveragehub CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+3. Ghi nhớ tên database: beveragehub
+
+🗄️ Bước 2: Cấu hình kết nối
+1. Vào thư mục dự án backend
+2. Tạo file .env từ .env.example:
+   cp .env.example .env
+3. Chỉnh sửa file .env:
+   DATABASE_URL="mysql://root:@localhost:3306/beveragehub"
+   REDIS_URL="redis://localhost:6379"
+   JWT_SECRET="your-super-secret-jwt-key-here"
+   JWT_REFRESH_SECRET="your-super-secret-refresh-key-here"
+
+🗄️ Bước 3: Chạy Migration
+1. Cài đặt dependencies:
+   npm install
+2. Chạy migration:
+   npm run prisma:migrate
+3. Seed dữ liệu mẫu:
+   npm run prisma:seed
+
+================================================================================
+4. CHẠY BACKEND
+================================================================================
+
+🚀 Bước 1: Cài đặt Dependencies
+1. Mở Terminal/Command Prompt
+2. Vào thư mục backend:
+   cd D:\Downloads\hethongbannuocgiaikhat
+3. Cài đặt packages:
+   npm install
+
+🚀 Bước 2: Khởi động Redis
+Mở Terminal mới và chạy:
+   npm run redis
+Hoặc khởi động Redis server thủ công
+
+🚀 Bước 3: Khởi động Email Worker
+Mở Terminal mới và chạy:
+   npm run worker:email
+
+🚀 Bước 4: Khởi động Backend Server
+Mở Terminal mới và chạy:
+   npm run dev
+
+✅ Backend sẽ chạy tại: http://localhost:3000
+✅ Health check: http://localhost:3000/health
+
+🔍 Kiểm tra Backend:
+- Mở trình duyệt: http://localhost:3000/health
+- Kết quả mong đợi: {"status":"ok"}
+
+================================================================================
+5. CHẠY FRONTEND
+================================================================================
+
+🎨 Bước 1: Cài đặt Dependencies
+1. Mở Terminal mới
+2. Vào thư mục frontend:
+   cd D:\Downloads\hethongbannuocgiaikhat\fe
+3. Cài đặt packages:
+   npm install
+
+🎨 Bước 2: Cấu hình Environment
+1. Tạo file .env.local:
+   touch .env.local (Linux/Mac)
+   echo. > .env.local (Windows)
+2. Thêm nội dung vào .env.local:
+   VITE_API_URL=http://localhost:3000
+   VITE_APP_NAME=BeverageHub
+   VITE_APP_VERSION=1.0.0
+
+🎨 Bước 3: Khởi động Frontend
+   npm run dev
+
+✅ Frontend sẽ chạy tại: http://localhost:3001
+
+🔍 Kiểm tra Frontend:
+- Mở trình duyệt: http://localhost:3001
+- Trang đăng nhập sẽ hiển thị
+
+================================================================================
+6. KIỂM TRA HỆ THỐNG
+================================================================================
+
+🧪 Bước 1: Test Authentication
+1. Truy cập: http://localhost:3001
+2. Click "Đăng ký tài khoản mới"
+3. Điền thông tin:
+   - Email: test@example.com
+   - Mật khẩu: Test123!
+   - Họ tên: Test User
+   - SĐT: 0123456789
+4. Click "Đăng ký"
+5. Kiểm tra đăng nhập tự động
+
+🧪 Bước 2: Test Admin Features
+1. Đăng nhập với tài khoản admin (từ seed data)
+2. Truy cập: http://localhost:3001/admin
+3. Kiểm tra các tính năng admin
+
+🧪 Bước 3: Test API Endpoints
+Sử dụng Postman hoặc curl để test:
+
+Đăng nhập:
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@example.com","password":"Admin123!"}'
+
+Health check:
+curl http://localhost:3000/health
+
+================================================================================
+7. TROUBLESHOOTING
+================================================================================
+
+❌ Lỗi "Cannot connect to database":
+- Kiểm tra MySQL đã start chưa
+- Kiểm tra DATABASE_URL trong .env
+- Kiểm tra database beveragehub đã tạo chưa
+
+❌ Lỗi "Redis connection failed":
+- Kiểm tra Redis server đã start chưa
+- Kiểm tra port 6379 có bị block không
+- Thử restart Redis server
+
+❌ Lỗi "Port already in use":
+- Backend (port 3000): Thay đổi PORT trong .env
+- Frontend (port 3001): Thay đổi trong vite.config.ts
+- Hoặc kill process đang dùng port
+
+❌ Lỗi "Module not found":
+- Chạy lại: npm install
+- Xóa node_modules và cài lại:
+  rm -rf node_modules package-lock.json
+  npm install
+
+❌ Frontend không kết nối được Backend:
+- Kiểm tra VITE_API_URL trong .env.local
+- Kiểm tra Backend đang chạy tại port 3000
+- Kiểm tra CORS settings
+
+❌ Lỗi "Prisma client not generated":
+- Chạy: npm run prisma:generate
+- Hoặc: npx prisma generate
+
+================================================================================
+8. CẤU TRÚC DỰ ÁN
+================================================================================
+
+📁 Backend (hethongbannuocgiaikhat/):
+├── src/
+│   ├── modules/auth/          # Authentication module
+│   ├── middleware/            # Auth, rate limiting
+│   ├── config/               # Database, JWT config
+│   ├── lib/                  # Prisma, Redis
+│   └── utils/                # Utilities
+├── prisma/
+│   ├── schema.prisma         # Database schema
+│   └── migrations/           # Database migrations
+├── package.json
+└── .env                      # Environment variables
+
+📁 Frontend (fe/):
+├── src/
+│   ├── components/           # React components
+│   ├── pages/               # Page components
+│   ├── services/            # API services
+│   ├── store/               # State management
+│   └── types/               # TypeScript types
+├── package.json
+├── vite.config.ts
+└── .env.local               # Frontend environment
+
+================================================================================
+9. COMMANDS QUAN TRỌNG
+================================================================================
+
+🔧 Backend Commands:
+npm install                  # Cài đặt dependencies
+npm run dev                  # Chạy development server
+npm run redis               # Chạy Redis server
+npm run worker:email        # Chạy email worker
+npm run prisma:migrate      # Chạy database migration
+npm run prisma:generate     # Generate Prisma client
+npm run prisma:seed         # Seed dữ liệu mẫu
+npm run prisma:studio       # Mở Prisma Studio
+npm test                    # Chạy tests
+
+🎨 Frontend Commands:
+npm install                 # Cài đặt dependencies
+npm run dev                 # Chạy development server
+npm run build              # Build production
+npm run preview            # Preview production build
+npm run lint               # Chạy ESLint
+npm run type-check         # Kiểm tra TypeScript
+
+================================================================================
+10. THÔNG TIN TÀI KHOẢN MẪU
+================================================================================
+
+👤 Admin Account (từ seed data):
+Email: admin@example.com
+Password: Admin123!
+Role: ADMIN
+
+👤 Customer Account (tự tạo):
+Email: customer@example.com
+Password: Customer123!
+Role: CUSTOMER
+
+================================================================================
+11. URLS QUAN TRỌNG
+================================================================================
+
+🌐 Backend:
+- API Base: http://localhost:3000
+- Health Check: http://localhost:3000/health
+- Auth API: http://localhost:3000/api/auth
+- Prisma Studio: http://localhost:5555 (nếu chạy)
+
+🎨 Frontend:
+- Main App: http://localhost:3001
+- Login: http://localhost:3001/login
+- Register: http://localhost:3001/register
+- Admin Dashboard: http://localhost:3001/admin
+
+🗄️ Database:
+- phpMyAdmin: http://localhost/phpmyadmin
+- Database: beveragehub
+
+================================================================================
+12. LOGS VÀ MONITORING
+================================================================================
+
+📊 Backend Logs:
+- Console output khi chạy npm run dev
+- Winston logs trong thư mục logs/ (nếu có)
+- Database logs trong MySQL
+
+📊 Frontend Logs:
+- Browser Console (F12)
+- Network tab để xem API calls
+- React DevTools extension
+
+📊 System Monitoring:
+- Redis: redis-cli ping
+- MySQL: mysql -u root -p -e "SELECT 1"
+- Ports: netstat -an | findstr :3000 (Windows)
+
+================================================================================
+13. DEPLOYMENT NOTES
+================================================================================
+
+🚀 Production Deployment:
+1. Backend: Build với npm run build, chạy với PM2
+2. Frontend: Build với npm run build, deploy dist/ folder
+3. Database: Sử dụng managed MySQL service
+4. Redis: Sử dụng managed Redis service
+5. Environment: Cập nhật tất cả environment variables
+
+🔒 Security:
+- Đổi JWT secrets trong production
+- Sử dụng HTTPS
+- Cấu hình CORS properly
+- Rate limiting enabled
+
+================================================================================
+14. LIÊN HỆ HỖ TRỢ
+================================================================================
+
+📧 Nếu gặp vấn đề:
+1. Kiểm tra phần Troubleshooting ở trên
+2. Kiểm tra logs trong console
+3. Kiểm tra network connectivity
+4. Restart tất cả services
+
+🔗 Useful Links:
+- Node.js: https://nodejs.org/
+- React: https://reactjs.org/
+- Prisma: https://prisma.io/
+- Tailwind: https://tailwindcss.com/
+- Vite: https://vitejs.dev/
+
+================================================================================
+                           CHÚC BẠN THÀNH CÔNG! 🎉
+================================================================================
+
+Ghi chú: File này được tạo tự động. Vui lòng cập nhật khi có thay đổi trong dự án.
